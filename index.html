@@ -1,0 +1,211 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Gestión de Inventario - Tarea Selenium</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 650px;
+            margin: 40px auto;
+            padding: 20px;
+            background: #f4f4f9;
+        }
+
+        .card {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+
+        input {
+            width: 95%;
+            padding: 8px;
+            margin: 6px 0 12px 0;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+
+        button {
+            padding: 8px 14px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            color: white;
+            background: #0078d4;
+        }
+
+            button.delete {
+                background: #d9534f;
+            }
+
+            button.edit {
+                background: #f0ad4e;
+            }
+
+        .error {
+            color: red;
+            font-weight: bold;
+            margin-top: 8px;
+        }
+
+        .success {
+            color: green;
+            font-weight: bold;
+            margin-top: 8px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        th, td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="vista-login" class="card">
+        <h2>Iniciar Sesión</h2>
+        <label>Usuario:</label>
+        <input type="text" id="usuario" placeholder="admin">
+        <label>Contraseña:</label>
+        <input type="password" id="password" placeholder="1234">
+        <button id="btn-login" onclick="iniciarSesion()">Entrar</button>
+        <p id="msg-login" class="error"></p>
+    </div>
+
+    <div id="vista-crud" class="card hidden">
+        <h2>Panel de Gestión (CRUD) - Bienvenido</h2>
+        <input type="hidden" id="edit-index" value="-1">
+        <label>Nombre del Artículo:</label>
+        <input type="text" id="nombre-registro" placeholder="Ej. Monitor Gamer">
+        <button id="btn-guardar" onclick="guardarRegistro()">Guardar Registro</button>
+        <p id="msg-crud"></p>
+
+        <hr>
+        <h3>Listado de Artículos</h3>
+        <input type="text" id="buscar-registro" placeholder="Buscar por nombre..." onkeyup="filtrarRegistros()">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nombre</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody id="tabla-body"></tbody>
+        </table>
+    </div>
+
+    <script>
+        let registros = ["Teclado Mecánico"];
+
+        function iniciarSesion() {
+            const user = document.getElementById("usuario").value;
+            const pass = document.getElementById("password").value;
+            const msg = document.getElementById("msg-login");
+
+            if (user.length > 50 || pass.length > 50) {
+                msg.textContent = "Error de límite: Máximo 50 caracteres permitidos.";
+                return;
+            }
+            if (user === "admin" && pass === "1234") {
+                msg.textContent = "";
+                document.getElementById("vista-login").classList.add("hidden");
+                document.getElementById("vista-crud").classList.remove("hidden");
+                renderizarTabla();
+            } else {
+                msg.textContent = "Credenciales inválidas.";
+            }
+        }
+
+        function guardarRegistro() {
+            const input = document.getElementById("nombre-registro");
+            const nombre = input.value.trim();
+            const editIndex = parseInt(document.getElementById("edit-index").value);
+            const msg = document.getElementById("msg-crud");
+
+            if (nombre === "") {
+                msg.className = "error";
+                msg.textContent = "El nombre no puede estar vacío.";
+                return;
+            }
+            if (nombre.length > 50) {
+                msg.className = "error";
+                msg.textContent = "Error de límite: Máximo 50 caracteres.";
+                return;
+            }
+
+            if (editIndex === -1) {
+                registros.push(nombre);
+                msg.className = "success";
+                msg.textContent = "Registro creado exitosamente.";
+            } else {
+                registros[editIndex] = nombre;
+                document.getElementById("edit-index").value = -1;
+                document.getElementById("btn-guardar").textContent = "Guardar Registro";
+                msg.className = "success";
+                msg.textContent = "Registro actualizado exitosamente.";
+            }
+            input.value = "";
+            renderizarTabla();
+        }
+
+        function editarRegistro(index) {
+            document.getElementById("nombre-registro").value = registros[index];
+            document.getElementById("edit-index").value = index;
+            document.getElementById("btn-guardar").textContent = "Actualizar Registro";
+        }
+
+        function eliminarRegistro(index) {
+            registros.splice(index, 1);
+            const msg = document.getElementById("msg-crud");
+            msg.className = "success";
+            msg.textContent = "Registro eliminado exitosamente.";
+            renderizarTabla();
+        }
+
+        function filtrarRegistros() {
+            const filtro = document.getElementById("buscar-registro").value.toLowerCase();
+            const msg = document.getElementById("msg-crud");
+            if (filtro.length > 50) {
+                msg.className = "error";
+                msg.textContent = "Búsqueda excede el límite de 50 caracteres.";
+                return;
+            }
+            msg.textContent = "";
+            renderizarTabla(filtro);
+        }
+
+        function renderizarTabla(filtro = "") {
+            const tbody = document.getElementById("tabla-body");
+            tbody.innerHTML = "";
+            registros.forEach((item, index) => {
+                if (item.toLowerCase().includes(filtro)) {
+                    tbody.innerHTML += `
+                        <tr>
+                            <td>${index + 1}</td>
+                            <td id="item-${index}">${item}</td>
+                            <td>
+                                <button id="btn-edit-${index}" class="edit" onclick="editarRegistro(${index})">Editar</button>
+                                <button id="btn-del-${index}" class="delete" onclick="eliminarRegistro(${index})">Eliminar</button>
+                            </td>
+                        </tr>`;
+                }
+            });
+        }
+    </script>
+</body>
+</html>
